@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student - Qurio</title>
+  <script src="/static/js/theme.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="student-page">
+
+  <!-- Screen 1: Student dashboard -->
+  <div id="screen-dashboard" class="student-screen student-dashboard active">
+    <div class="student-card dashboard-card">
+      <a href="/" class="back-link">Back</a>
+      <div class="dashboard-hero">
+        <div class="qurio-logo large">?</div>
+        <div>
+          <h1>Student Dashboard</h1>
+          <p id="dashboard-name">Ready for the next quiz?</p>
+        </div>
+      </div>
+      <div class="student-stats-grid">
+        <div class="student-stat">
+          <span id="dash-xp">0</span>
+          <small>Total XP</small>
+        </div>
+        <div class="student-stat">
+          <span id="dash-rank">Rookie</span>
+          <small>Rank</small>
+        </div>
+        <div class="student-stat">
+          <span id="dash-best-score">0</span>
+          <small>Best Score</small>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" onclick="openJoinRoom()">Join Room</button>
+      <div class="history-panel">
+        <div class="history-head">
+          <h3>Points History</h3>
+          <button class="btn-icon" onclick="clearStudentHistory()" title="Clear history">Clear</button>
+        </div>
+        <div id="points-history" class="points-history"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen 1: Join -->
+  <div id="screen-join" class="student-screen hidden">
+    <div class="student-card">
+      <a href="/" class="back-link">← Back</a>
+      <button class="back-link as-button" onclick="showScreen('screen-dashboard')">Dashboard</button>
+      <div class="qurio-logo large">?</div>
+      <h1>Join Quiz</h1>
+      <div class="form-row">
+        <label>6-Digit PIN</label>
+        <input type="number" id="pin-input" class="input input-lg input-center"
+               placeholder="000000" maxlength="6" inputmode="numeric"/>
+      </div>
+      <div class="form-row">
+        <label>Your Name</label>
+        <input type="text" id="name-input" class="input input-lg input-center"
+               placeholder="Enter your name"/>
+      </div>
+      <button class="btn btn-primary btn-lg w-full" onclick="joinSession()">Join →</button>
+      <p id="join-error" class="error-msg hidden"></p>
+    </div>
+  </div>
+
+  <!-- Screen 2: Waiting lobby -->
+  <div id="screen-lobby" class="student-screen hidden">
+    <div class="student-card lobby-card">
+      <div class="waiting-anim">
+        <div class="dot d1"></div>
+        <div class="dot d2"></div>
+        <div class="dot d3"></div>
+      </div>
+      <h2>You're in!</h2>
+      <p class="lobby-name">Playing as <strong id="lobby-player-name"></strong></p>
+      <p class="lobby-waiting">Waiting for teacher to start...</p>
+      <div class="player-count-chip"><span id="lobby-count">1</span> player(s) joined</div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Question -->
+  <div id="screen-question" class="student-screen hidden">
+    <div class="question-screen">
+      <div class="q-top-bar">
+        <div class="q-timer-bar">
+          <div id="q-timer-fill" class="timer-fill"></div>
+        </div>
+        <div class="q-meta-row">
+          <span id="q-num-label">Q1</span>
+          <span class="streak-chip" id="streak-chip">Combo x0</span>
+          <span id="q-timer-num">20</span>
+        </div>
+      </div>
+      <div class="game-hud">
+        <div class="power-bank">Power pts: <strong id="power-points">0</strong></div>
+        <div id="powerup-tray" class="powerup-tray"></div>
+        <button id="mute-toggle" class="sound-toggle" onclick="toggleSound()" title="Mute sound">Sound On</button>
+      </div>
+      <div class="q-body">
+        <p id="q-text" class="question-text"></p>
+      </div>
+      <div class="options-grid-student" id="options-container"></div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Answer result -->
+  <div id="screen-result" class="student-screen hidden">
+    <div class="result-card">
+      <div id="result-icon" class="result-icon"></div>
+      <h2 id="result-text"></h2>
+      <p id="result-points" class="result-points"></p>
+      <div class="mini-leaderboard" id="mini-leaderboard"></div>
+      <p class="next-hint">Waiting for next question...</p>
+    </div>
+  </div>
+
+  <!-- Screen 5: End screen -->
+  <div id="screen-end" class="student-screen hidden">
+    <div class="end-card">
+      <div class="end-trophy">🏆</div>
+      <h1>Quiz Over!</h1>
+      <p id="end-player-name" class="end-name"></p>
+      <div class="end-score-box">
+        <span class="end-score-num" id="end-score">0</span>
+        <span class="end-score-label">points</span>
+      </div>
+      <div class="progression-panel">
+        <div>
+          <span id="xp-earned">+0 XP</span>
+          <small id="rank-label">Rookie</small>
+        </div>
+        <div class="xp-bar"><span id="xp-fill"></span></div>
+        <div id="badge-list" class="badge-list"></div>
+      </div>
+      <p id="end-rank" style="color:var(--text-muted);margin-bottom:16px;font-size:14px"></p>
+      <div id="student-winners" class="winner-podium"></div>
+      <div id="end-leaderboard" class="leaderboard"></div>
+      <div class="end-actions">
+        <button class="btn btn-outline btn-lg" onclick="showReview()">Review Answers</button>
+        <button class="btn btn-primary btn-lg" onclick="returnToDashboard()">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-review" class="student-screen hidden">
+    <div class="end-card review-card">
+      <h1>Answer Review</h1>
+      <div id="review-list" class="review-list"></div>
+      <button class="btn btn-primary btn-lg" onclick="showScreen('screen-end')">Back to Results</button>
+    </div>
+  </div>
+
+  <!-- Screen 6: Kicked -->
+  <div id="screen-kicked" class="student-screen hidden">
+    <div class="student-card" style="text-align:center">
+      <div style="font-size:48px;margin-bottom:12px">🚫</div>
+      <h2 style="margin-bottom:8px">Removed</h2>
+      <p style="color:var(--text-muted);margin-bottom:24px">The teacher has removed you from this session.</p>
+      <a href="/" class="btn btn-primary btn-lg">Go Home</a>
+    </div>
+  </div>
+
+  <div id="flying-notifs" class="flying-notifs"></div>
+
+  <script src="/static/js/auth.js"></script>
+  <script>requireAuth();</script>
+  <script src="/static/js/gameplay.js"></script>
+  <script src="/static/js/student.js"></script>
+</body>
+</html>

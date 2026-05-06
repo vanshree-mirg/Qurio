@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Teacher - Qurio</title>
+  <script src="/static/js/theme.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="teacher-page">
+  <aside class="sidebar">
+    <a href="/" class="sidebar-logo">Qurio</a>
+    <div class="sidebar-profile">
+      <div class="profile-avatar" id="profile-avatar">Q</div>
+      <div>
+        <div class="profile-name" id="sidebar-profile-name">Teacher</div>
+        <div class="profile-role">Workspace</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-tab="quizzes"><span class="nav-icon" data-icon="stack"></span> My Quizzes</button>
+      <button class="nav-btn" data-tab="create"><span class="nav-icon" data-icon="edit"></span> Create Quiz</button>
+      <button class="nav-btn" data-tab="host"><span class="nav-icon" data-icon="play"></span> Host Session</button>
+      <button class="nav-btn" data-tab="settings"><span class="nav-icon" data-icon="settings"></span> Settings</button>
+    </nav>
+    <button class="nav-btn sidebar-signout" onclick="openLogoutModal()"><span class="nav-icon" data-icon="logout"></span> Sign out</button>
+  </aside>
+
+  <div class="teacher-main">
+    <section id="tab-quizzes" class="tab-content active">
+      <div class="tab-header">
+        <h2>My Quizzes</h2>
+      </div>
+
+      <div class="dashboard-summary quiet-summary">
+        <span id="total-quizzes-stat">0</span> total quizzes
+      </div>
+
+      <div class="quiz-toolbar">
+        <div class="search-field">
+          <span class="search-icon" data-icon="search"></span>
+          <input type="search" id="quiz-search" class="input" placeholder="Search quizzes by name" oninput="filterQuizzes()"/>
+        </div>
+      </div>
+
+      <div id="quiz-list" class="quiz-grid">
+        <div class="loading-spinner">Loading...</div>
+      </div>
+    </section>
+
+    <section id="tab-create" class="tab-content">
+      <div class="tab-header">
+        <h2 id="create-tab-title">Create Quiz</h2>
+      </div>
+      <div class="form-card">
+        <input type="hidden" id="editing-quiz-id" value=""/>
+        <div class="form-row">
+          <label>Quiz Title</label>
+          <input type="text" id="quiz-title" placeholder="e.g. Chapter 5 - Photosynthesis" class="input"/>
+        </div>
+        <div class="form-row">
+          <label>Your Name</label>
+          <input type="text" id="teacher-name" placeholder="e.g. Ms. Sharma" class="input"/>
+        </div>
+
+        <div class="settings-strip">
+          <div class="setting-item">
+            <label>Default Time (s)</label>
+            <input type="number" id="qs-time" class="input input-sm" value="20" min="5" max="120"/>
+          </div>
+          <div class="setting-item">
+            <label>Points Mode</label>
+            <select id="qs-points-mode" class="input input-sm" onchange="toggleFixedPoints()">
+              <option value="speed">Speed (up to 1000)</option>
+              <option value="fixed">Fixed</option>
+            </select>
+          </div>
+          <div class="setting-item" id="fixed-pts-row" style="display:none">
+            <label>Fixed Points</label>
+            <input type="number" id="qs-fixed-pts" class="input input-sm" value="100" min="1"/>
+          </div>
+        </div>
+
+        <div class="questions-section">
+          <div class="questions-header">
+            <h3>Questions</h3>
+            <button class="btn btn-outline" onclick="addQuestion()">+ Add Question</button>
+          </div>
+          <div id="questions-container"></div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary btn-lg" onclick="saveQuiz()">Save Quiz</button>
+          <button class="btn btn-outline" onclick="cancelEdit()">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-host" class="tab-content">
+      <div class="tab-header"><h2>Host Session</h2></div>
+
+      <div id="host-step-1" class="host-step">
+        <p class="step-label">Select a quiz to host</p>
+        <div id="host-quiz-list" class="quiz-grid"></div>
+      </div>
+
+      <div id="host-step-2" class="host-step hidden">
+        <div class="lobby-layout">
+          <div class="lobby-pin-card">
+            <p class="pin-label">Share this PIN</p>
+            <div class="pin-display" id="session-pin">------</div>
+            <p class="pin-sub">Students go to <strong>/student</strong> and enter this code</p>
+          </div>
+          <div class="lobby-info">
+            <div class="player-count-box">
+              <span class="count-num" id="player-count">0</span>
+              <span class="count-label">players joined</span>
+            </div>
+            <ul id="player-list" class="player-list"></ul>
+            <button class="btn btn-primary btn-lg" id="start-btn" onclick="startQuiz()" disabled>
+              Start Quiz ->
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="host-step-3" class="host-step hidden">
+        <div class="live-layout">
+          <div class="live-control">
+            <div class="live-header">
+              <span class="live-badge">LIVE</span>
+              <span id="q-progress">Question 1 / 1</span>
+            </div>
+            <div class="question-display" id="current-q-display"></div>
+            <div class="options-display" id="current-opts-display"></div>
+            <div class="control-bar">
+              <div class="timer-circle">
+                <svg viewBox="0 0 56 56"><circle cx="28" cy="28" r="24" fill="none" stroke="var(--surface)" stroke-width="4"/><circle id="timer-ring" cx="28" cy="28" r="24" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="150.8" stroke-dashoffset="0" transform="rotate(-90 28 28)"/></svg>
+                <span id="timer-text">20</span>
+              </div>
+              <div class="response-tally">
+                <span id="response-count">0</span>
+                <span>answered</span>
+              </div>
+              <div class="response-tally">
+                <span id="correct-count">0</span>
+                <span>correct</span>
+              </div>
+              <button class="btn btn-accent" id="next-btn" type="button" disabled>Next -></button>
+            </div>
+            <div id="reveal-bar" class="reveal-bar hidden"></div>
+          </div>
+
+          <div class="live-sidebar">
+            <h4>Live Leaderboard</h4>
+            <div id="live-leaderboard" class="leaderboard"></div>
+            <div class="players-panel">
+              <h4>Players</h4>
+              <div id="live-players" class="live-player-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="host-step-4" class="host-step hidden">
+        <div class="end-screen">
+          <h2>Quiz Complete</h2>
+          <div id="winner-podium" class="winner-podium"></div>
+          <div id="final-leaderboard" class="leaderboard"></div>
+          <div class="end-actions">
+            <a id="analytics-link" href="#" class="btn btn-primary btn-lg">View Full Analytics</a>
+            <a id="results-download-link" href="#" class="btn btn-outline btn-lg">Download Results PDF</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="tab-content">
+      <div class="tab-header"><h2>Settings</h2></div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3>Teacher Profile</h3>
+          <div class="form-row">
+            <label>Display Name</label>
+            <input type="text" id="pref-name" class="input" placeholder="Your name"/>
+          </div>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+        </div>
+
+        <div class="settings-card">
+          <h3>Quiz Defaults</h3>
+          <div class="form-row">
+            <label>Default Time Limit (seconds)</label>
+            <input type="number" id="pref-time" class="input" value="20" min="5" max="120"/>
+          </div>
+          <div class="form-row">
+            <label>Points Mode</label>
+            <select id="pref-points-mode" class="input" onchange="togglePrefFixed()">
+              <option value="speed">Speed-based (up to 1000 pts)</option>
+              <option value="fixed">Fixed points per question</option>
+            </select>
+          </div>
+          <div class="form-row" id="pref-fixed-row" style="display:none">
+            <label>Fixed Points Per Question</label>
+            <input type="number" id="pref-fixed-pts" class="input" value="100" min="1"/>
+          </div>
+          <button class="btn btn-primary" onclick="saveProfile()">Save Defaults</button>
+        </div>
+
+        <div class="settings-card">
+          <h3>Theme</h3>
+          <div class="theme-choice icon-theme-choice">
+            <button class="icon-btn theme-mode-btn" onclick="setDashboardTheme('dark')" title="Dark mode" data-mode="dark">
+              <span data-icon="moon"></span>
+            </button>
+            <button class="icon-btn theme-mode-btn" onclick="setDashboardTheme('light')" title="Light mode" data-mode="light">
+              <span data-icon="sun"></span>
+            </button>
+          </div>
+          <label>Gradient Theme</label>
+          <div class="accent-choice">
+            <button class="accent-dot aurora" onclick="setDashboardAccent('aurora')" title="Aurora"></button>
+            <button class="accent-dot ocean" onclick="setDashboardAccent('ocean')" title="Ocean"></button>
+            <button class="accent-dot sunset" onclick="setDashboardAccent('sunset')" title="Sunset"></button>
+            <button class="accent-dot candy" onclick="setDashboardAccent('candy')" title="Candy"></button>
+            <button class="accent-dot forest" onclick="setDashboardAccent('forest')" title="Forest"></button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Live Experience</h3>
+          <div class="settings-toggle-row">
+            <span>Flying badges</span>
+            <strong>On</strong>
+          </div>
+          <div class="settings-toggle-row">
+            <span>Speed scoring</span>
+            <strong>On</strong>
+          </div>
+          <div class="settings-toggle-row">
+            <span>Question transitions</span>
+            <strong>Smooth</strong>
+          </div>
+        </div>
+
+        <div class="settings-card settings-card-full">
+          <h3>About Qurio</h3>
+          <p style="color:var(--text-muted);line-height:1.8">
+            Qurio is a live quiz platform built with Python, FastAPI, Firebase, and WebSockets.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <template id="q-template">
+    <div class="question-card" data-index="">
+      <div class="q-header">
+        <span class="q-num">Q1</span>
+        <div class="question-tools">
+          <button class="btn-icon move-up" onclick="moveQuestion(this,-1)" title="Move up">↑</button>
+          <button class="btn-icon move-dn" onclick="moveQuestion(this,1)" title="Move down">↓</button>
+          <button class="btn-icon remove-q" onclick="removeQuestion(this)" title="Remove">×</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Question</label>
+        <input type="text" class="input q-text" placeholder="Enter your question"/>
+      </div>
+      <div class="options-grid">
+        <div class="option-row" data-opt="0">
+          <span class="opt-label opt-a">A</span>
+          <input type="text" class="input opt-input" placeholder="Option A"/>
+          <input type="radio" name="correct-0" class="correct-radio" title="Mark correct"/>
+        </div>
+        <div class="option-row" data-opt="1">
+          <span class="opt-label opt-b">B</span>
+          <input type="text" class="input opt-input" placeholder="Option B"/>
+          <input type="radio" name="correct-0" class="correct-radio" title="Mark correct"/>
+        </div>
+        <div class="option-row" data-opt="2">
+          <span class="opt-label opt-c">C</span>
+          <input type="text" class="input opt-input" placeholder="Option C"/>
+          <input type="radio" name="correct-0" class="correct-radio" title="Mark correct"/>
+        </div>
+        <div class="option-row" data-opt="3">
+          <span class="opt-label opt-d">D</span>
+          <input type="text" class="input opt-input" placeholder="Option D"/>
+          <input type="radio" name="correct-0" class="correct-radio" title="Mark correct"/>
+        </div>
+      </div>
+      <div class="form-row q-meta">
+        <div>
+          <label>Topic</label>
+          <input type="text" class="input q-topic" placeholder="e.g. Algebra"/>
+        </div>
+        <div>
+          <label>Time (s)</label>
+          <input type="number" class="input q-time" value="20" min="5" max="120"/>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div id="logout-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+    <div class="modal-card">
+      <h3 id="logout-title">Sign out?</h3>
+      <p>You will return to the login page.</p>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="closeLogoutModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmLogout()">Sign out</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+  <script>requireAuth();</script>
+  <script src="/static/js/teacher.js"></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Qurio Login</title>
+  <script src="/static/js/theme.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+</head>
+<body class="home-page auth-page">
+  <main class="auth-shell">
+    <section class="auth-panel">
+      <div class="brand-lockup">
+        <div class="qurio-logo">?</div>
+        <div>
+          <h1>Qurio</h1>
+          <p>Live quiz battles for the classroom</p>
+        </div>
+      </div>
+
+      <div id="auth-form" class="auth-form">
+        <div class="segmented">
+          <button class="segment active" id="login-tab" onclick="setAuthMode('login')">Login</button>
+          <button class="segment" id="signup-tab" onclick="setAuthMode('signup')">Sign up</button>
+        </div>
+        <input type="text" id="auth-name" class="input hidden" placeholder="Your name"/>
+        <input type="email" id="auth-email" class="input" placeholder="Email"/>
+        <input type="password" id="auth-password" class="input" placeholder="Password"/>
+        <button class="btn btn-primary btn-lg w-full" onclick="emailAuth()">Continue</button>
+        <button class="btn btn-outline btn-lg w-full google-btn" onclick="googleAuth()">Continue with Google</button>
+        <p id="auth-error" class="error-msg hidden"></p>
+      </div>
+
+      <div id="role-picker" class="hidden">
+        <p class="signed-in-as" id="signed-in-as"></p>
+        <div class="home-cards">
+          <a href="/teacher" class="home-card card-teacher">
+            <div class="role-icon" data-role="teacher">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H4z"/><path d="M8 20h8"/><path d="M12 16v4"/><path d="m8 9 3 3 5-5"/></svg>
+            </div>
+            <div class="card-content">
+              <h2>Teacher</h2>
+              <p>Create, edit, host, and review quizzes</p>
+            </div>
+            <div class="card-arrow">-></div>
+          </a>
+          <a href="/student" class="home-card card-student">
+            <div class="role-icon" data-role="student">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 8.5 12 13l9-4.5L12 4Z"/><path d="M6 11v4.5c0 1.4 2.7 3 6 3s6-1.6 6-3V11"/></svg>
+            </div>
+            <div class="card-content">
+              <h2>Student</h2>
+              <p>Enter a PIN and play in real time</p>
+            </div>
+            <div class="card-arrow">-></div>
+          </a>
+        </div>
+        <div class="auth-actions">
+          <label class="theme-switch" title="Dark mode">
+            <span class="theme-switch-icon">◐</span>
+            <input type="checkbox" id="theme-switch-input" onchange="setThemeFromSwitch(this.checked)"/>
+            <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
+          </label>
+          <button class="btn btn-outline" onclick="logout()">Sign out</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/js/auth.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPassword,
+      signInWithEmailAndPassword, updateProfile, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+    let mode = "login";
+    let firebaseAuth = null;
+    let firebaseReady = false;
+
+    window.setAuthMode = (next) => {
+      mode = next;
+      document.getElementById("login-tab").classList.toggle("active", mode === "login");
+      document.getElementById("signup-tab").classList.toggle("active", mode === "signup");
+      document.getElementById("auth-name").classList.toggle("hidden", mode === "login");
+    };
+
+    function showAuthError(message) {
+      const el = document.getElementById("auth-error");
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    function localDevLogin(email, name = "") {
+      const user = { uid: email, name: name || email, email, provider: "local-dev" };
+      setQurioUser(user);
+      showRolePicker(user);
+    }
+
+    function unauthorizedDomainMessage() {
+      return `Firebase has not authorized this domain yet: ${location.hostname}. Add it in Firebase Console -> Authentication -> Settings -> Authorized domains.`;
+    }
+
+    function showRolePicker(user) {
+      document.getElementById("auth-form").classList.add("hidden");
+      document.getElementById("role-picker").classList.remove("hidden");
+      document.getElementById("signed-in-as").textContent = `Signed in as ${user.name || user.email}`;
+      syncThemeSwitch();
+    }
+
+    function rememberFirebaseUser(user) {
+      const data = {
+        uid: user.uid,
+        name: user.displayName || document.getElementById("auth-name").value.trim(),
+        email: user.email,
+        provider: user.providerData?.[0]?.providerId || "password",
+      };
+      setQurioUser(data);
+      showRolePicker(data);
+    }
+
+    async function initFirebase() {
+      const res = await fetch("/api/firebase-client-config");
+      const payload = await res.json();
+      if (!payload.configured) return;
+      const app = initializeApp(payload.config);
+      firebaseAuth = getAuth(app);
+      firebaseReady = true;
+      onAuthStateChanged(firebaseAuth, user => {
+        if (user) rememberFirebaseUser(user);
+      });
+    }
+
+    window.emailAuth = async () => {
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const name = document.getElementById("auth-name").value.trim();
+      if (!email || !password) {
+        showAuthError("Enter email and password.");
+        return;
+      }
+      if (!firebaseReady) {
+        setQurioUser({ uid: email, name: name || email, email, provider: "local-demo" });
+        showRolePicker(getQurioUser());
+        return;
+      }
+      try {
+        if (mode === "signup") {
+          const result = await createUserWithEmailAndPassword(firebaseAuth, email, password);
+          if (name) await updateProfile(result.user, { displayName: name });
+          rememberFirebaseUser(result.user);
+        } else {
+          const result = await signInWithEmailAndPassword(firebaseAuth, email, password);
+          rememberFirebaseUser(result.user);
+        }
+      } catch (err) {
+        if (err.code === "auth/unauthorized-domain") {
+          localDevLogin(email, name);
+          return;
+        }
+        showAuthError(err.message || "Could not sign in.");
+      }
+    };
+
+    window.googleAuth = async () => {
+      if (!firebaseReady) {
+        showAuthError("Add the Firebase web config environment variables to enable Google login.");
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(firebaseAuth, provider);
+        rememberFirebaseUser(result.user);
+      } catch (err) {
+        showAuthError(err.code === "auth/unauthorized-domain" ? unauthorizedDomainMessage() : (err.message || "Google sign-in failed."));
+      }
+    };
+
+    window.logout = async () => {
+      if (firebaseAuth) await signOut(firebaseAuth);
+      clearQurioUser();
+      location.reload();
+    };
+
+    window.setThemeFromSwitch = (isDark) => {
+      setTheme(isDark ? "dark" : "light");
+      syncThemeSwitch();
+    };
+
+    function syncThemeSwitch() {
+      const input = document.getElementById("theme-switch-input");
+      if (input) input.checked = (localStorage.getItem("qurio-theme") || "dark") === "dark";
+    }
+
+    const existing = getQurioUser();
+    if (existing) showRolePicker(existing);
+    syncThemeSwitch();
+    initFirebase();
+  </script>
+</body>
+</html>

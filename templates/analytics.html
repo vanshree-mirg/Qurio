@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics - Qurio</title>
+  <script src="/static/js/theme.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="analytics-page">
+  <div class="analytics-wrap">
+    <div class="analytics-header">
+      <a href="/teacher" class="back-link">← Back to Dashboard</a>
+      <h1>📊 Session Analytics</h1>
+      <span class="session-id-badge" id="session-id-badge"></span>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card">
+        <span class="stat-num" id="stat-players">-</span>
+        <span class="stat-label">Players</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="stat-top-score">-</span>
+        <span class="stat-label">Top Score</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num" id="stat-avg-acc">-</span>
+        <span class="stat-label">Avg Accuracy</span>
+      </div>
+      <div class="stat-card stat-warn" id="stat-weak-card">
+        <span class="stat-num" id="stat-weak">-</span>
+        <span class="stat-label">Weak Topics</span>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <!-- Leaderboard -->
+      <div class="analytics-card">
+        <h3>🏆 Leaderboard</h3>
+        <div id="leaderboard-list" class="leaderboard"></div>
+      </div>
+
+      <!-- Topic accuracy chart -->
+      <div class="analytics-card">
+        <h3>📚 Topic Accuracy</h3>
+        <canvas id="topicChart" height="220"></canvas>
+      </div>
+
+      <!-- Per-question chart -->
+      <div class="analytics-card full-width">
+        <h3>📝 Per-Question Accuracy</h3>
+        <canvas id="questionChart" height="140"></canvas>
+      </div>
+
+      <!-- Weak areas -->
+      <div class="analytics-card full-width" id="weak-card">
+        <h3>⚠️ Weak Areas (below 60%)</h3>
+        <div id="weak-list" class="weak-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+  <script>requireAuth();</script>
+  <script>
+    const SESSION_ID = "{{ session_id }}";
+  </script>
+  <script src="/static/js/analytics.js"></script>
+</body>
+</html>
