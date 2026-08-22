@@ -1,4 +1,4 @@
-# QuizBlitz — Kahoot-style Quiz App
+# Qurio — Kahoot-style Quiz App
 
 ## Project Structure
 
